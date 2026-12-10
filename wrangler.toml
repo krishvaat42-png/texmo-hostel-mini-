@@ -1,0 +1,12 @@
+name = "texmo-hostel-mini"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+MAX_CAPACITY = "16"
+ROOM_CAPACITY = "4"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true

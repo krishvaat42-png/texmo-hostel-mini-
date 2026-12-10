@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Texmo Hostel Mini — 16-Bed Hub</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.25); } }
+    .live-dot { animation: pulseDot 1.6s infinite ease-in-out; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- Modal Container -->
+  <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+    <div id="modal-box" class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 border border-slate-200"></div>
+  </div>
+
+  <!-- AUTH VIEW -->
+  <div id="auth-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200/80">
+      <div class="bg-slate-900 text-white px-6 py-5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+            <i data-lucide="building-2" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-tight">Texmo Hostel Mini</h1>
+            <p class="text-xs text-slate-300">16-Bed Employee &amp; HR Hub</p>
+          </div>
+        </div>
+        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">App Mode</span>
+      </div>
+
+      <div class="p-6">
+        <!-- Role Switcher -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl mb-5">
+          <button type="button" id="role-emp-btn" class="py-2 rounded-lg text-sm font-semibold transition bg-white text-slate-900 shadow-xs">Employee Portal</button>
+          <button type="button" id="role-hr-btn" class="py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900">HR Admin Portal</button>
+        </div>
+
+        <!-- Mode Switcher (Login / Register) -->
+        <div class="flex items-center justify-between mb-4 border-b border-slate-200 pb-2">
+          <div class="flex gap-4">
+            <button type="button" id="mode-login-btn" class="text-sm font-bold text-indigo-600 border-b-2 border-indigo-600 pb-2 -mb-2.5">Sign In</button>
+            <button type="button" id="mode-register-btn" class="text-sm font-semibold text-slate-500 hover:text-slate-800 pb-2 -mb-2.5">Register</button>
+          </div>
+          <span id="auth-role-badge" class="text-xs font-medium text-slate-500">Employee Access</span>
+        </div>
+
+        <!-- Auth Form -->
+        <form id="auth-form" class="space-y-3.5">
+          <!-- Login Fields -->
+          <div id="login-fields" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Employee / HR ID or Email</label>
+              <input id="login-id" type="text" placeholder="e.g. EMP-101 or hr@texmo.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+              <input id="login-pass" type="password" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" />
+            </div>
+          </div>
+
+          <!-- Register Fields -->
+          <div id="register-fields" class="space-y-3 hidden">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
+                <input id="reg-name" type="text" placeholder="Karthik R." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1" id="reg-id-label">Employee ID</label>
+                <input id="reg-id" type="text" placeholder="EMP-109" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+            </div>
+
+            <div id="reg-emp-only" class="space-y-3">
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Department</label>
+                  <select id="reg-dept" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <option value="Foundry">Foundry</option>
+                    <option value="Assembly">Assembly</option>
+                    <option value="QA & Testing">QA &amp; Testing</option>
+                    <option value="Maintenance">Maintenance</option>
+                    <option value="Logistics">Logistics</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Shift</label>
+                  <select id="reg-shift" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <option value="Morning (6AM-2PM)">Morning (6AM-2PM)</option>
+                    <option value="General (9AM-5PM)">General (9AM-5PM)</option>
+                    <option value="Evening (2PM-10PM)">Evening (2PM-10PM)</option>
+                    <option value="Night (10PM-6AM)">Night (10PM-6AM)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Room (4 Beds/Room)</label>
+                  <select id="reg-room" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Phone</label>
+                  <input id="reg-phone" type="tel" placeholder="9876543210" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+              </div>
+            </div>
+
+            <div id="reg-hr-only" class="hidden">
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 mb-2">
+                <label class="block text-xs font-bold text-amber-900 mb-1 flex items-center gap-1.5">
+                  <i data-lucide="key-round" class="w-3.5 h-3.5"></i> HR Master Key Required
+                </label>
+                <input id="reg-master-key" type="password" placeholder="Enter Master Key (Demo: TEXMO-HR-2026)" class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm focus:ring-2 focus:ring-amber-500 outline-none" />
+                <p class="text-[11px] text-amber-700 mt-1">Demo Master Key: <code class="font-mono font-bold">TEXMO-HR-2026</code></p>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Create Password</label>
+              <input id="reg-pass" type="password" placeholder="Min 4 characters" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none" />
+            </div>
+          </div>
+
+          <button type="submit" id="auth-submit-btn" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-600/20 transition">
+            Sign In to Employee Portal
+          </button>
+        </form>
+
+        <!-- Quick Demo Access -->
+        <div class="mt-5 pt-4 border-t border-slate-200">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 text-center">Instant 1-Tap Demo Access</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="demo-emp-btn" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+              <i data-lucide="user" class="w-3.5 h-3.5 text-indigo-600"></i> Demo Employee
+            </button>
+            <button type="button" id="demo-hr-btn" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i> Demo HR Admin
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-shell" class="hidden flex-1 flex flex-col min-h-screen pb-16 md:pb-0">
+    <!-- Top Header -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 border-b border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center shrink-0">
+            <i data-lucide="building-2" class="w-4 h-4 text-white"></i>
+          </div>
+          <div class="truncate">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm truncate">Texmo Hostel Mini</span>
+              <span id="header-role-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 uppercase"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Desktop Nav -->
+        <nav id="desktop-nav" class="hidden md:flex items-center gap-1"></nav>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 text-[11px] font-medium">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+            Live Sync
+          </div>
+          <button type="button" id="export-all-btn" title="Download Full Hostel Excel" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            <span>Full Excel</span>
+          </button>
+          <button type="button" id="logout-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Logout</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 space-y-5"></main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav id="mobile-nav" class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex items-center justify-around h-16 px-1 shadow-lg"></nav>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'texmo_hostel_mini_v1';
+      const HR_MASTER_KEY = 'TEXMO-HR-2026';
+      const MAX_CAPACITY = 16;
+      const ROOM_CAPACITY = 4;
+
+      function nowTime() {
+        return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+      function todayDate() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      const DEFAULT_STATE = {
+        users: [
+          { id: 'HR-01', name: 'Priya Menon (HR)', role: 'hr', password: 'demo', dept: 'HR & Admin', shift: 'General (9AM-5PM)', room: null, status: 'IN', phone: '9876500001', lastUpdate: '09:00 AM' },
+          { id: 'EMP-101', name: 'Arun Kumar', role: 'employee', password: 'demo', dept: 'Foundry', shift: 'Morning (6AM-2PM)', room: 'Room 101', status: 'IN', phone: '9876543211', lastUpdate: '06:05 AM' },
+          { id: 'EMP-102', name: 'Suresh Babu', role: 'employee', password: 'demo', dept: 'Assembly', shift: 'General (9AM-5PM)', room: 'Room 101', status: 'OUT', phone: '9876543212', lastUpdate: '08:45 AM' },
+          { id: 'EMP-103', name: 'Vignesh S.', role: 'employee', password: 'demo', dept: 'QA & Testing', shift: 'Morning (6AM-2PM)', room: 'Room 101', status: 'IN', phone: '9876543213', lastUpdate: '06:15 AM' },
+          { id: 'EMP-104', name: 'Deepak Raj', role: 'employee', password: 'demo', dept: 'Maintenance', shift: 'Night (10PM-6AM)', room: 'Room 102', status: 'IN', phone: '9876543214', lastUpdate: '06:30 AM' },
+          { id: 'EMP-105', name: 'Manoj P.', role: 'employee', password: 'demo', dept: 'Logistics', shift: 'Evening (2PM-10PM)', room: 'Room 102', status: 'IN', phone: '9876543215', lastUpdate: '07:10 AM' },
+          { id: 'EMP-106', name: 'Santhosh K.', role: 'employee', password: 'demo', dept: 'Foundry', shift: 'General (9AM-5PM)', room: 'Room 102', status: 'OUT', phone: '9876543216', lastUpdate: '08:50 AM' },
+          { id: 'EMP-107', name: 'Praveen M.', role: 'employee', password: 'demo', dept: 'Assembly', shift: 'Morning (6AM-2PM)', room: 'Room 103', status: 'IN', phone: '9876543217', lastUpdate: '06:00 AM' },
+          { id: 'EMP-108', name: 'Kishore V.', role: 'employee', password: 'demo', dept: 'QA & Testing', shift: 'Evening (2PM-10PM)', room: 'Room 103', status: 'OUT', phone: '9876543218', lastUpdate: '08:20 AM' },
+          { id: 'EMP-109', name: 'Naveen T.', role: 'employee', password: 'demo', dept: 'Maintenance', shift: 'General (9AM-5PM)', room: 'Room 104', status: 'IN', phone: '9876543219', lastUpdate: '07:45 AM' },
+          { id: 'EMP-110', name: 'Harish G.', role: 'employee', password: 'demo', dept: 'Logistics', shift: 'Night (10PM-6AM)', room: 'Room 104', status: 'VACATED', phone: '9876543220', lastUpdate: 'Yesterday' }
+        ],
+        rooms: ['Room 101', 'Room 102', 'Room 103', 'Room 104'],
+        leaves: [
+          { id: 'LV-201', empId: 'EMP-102', empName: 'Suresh Babu', dept: 'Assembly', type: 'Home Visit', from: '2026-12-12', to: '2026-12-14', reason: 'Family function in Salem', status: 'Pending', remark: '', createdAt: 'Today 08:30 AM' },
+          { id: 'LV-202', empId: 'EMP-106', empName: 'Santhosh K.', dept: 'Foundry', type: 'Medical', from: '2026-12-11', to: '2026-12-11', reason: 'Dental checkup at Coimbatore', status: 'Approved', remark: 'Approved by HR', createdAt: 'Yesterday' },
+          { id: 'LV-203', empId: 'EMP-101', empName: 'Arun Kumar', dept: 'Foundry', type: 'Personal', from: '2026-12-15', to: '2026-12-16', reason: 'Bank documentation work', status: 'Pending', remark: '', createdAt: 'Today 09:15 AM' }
+        ],
+        messages: [
+          { id: 'MSG-301', senderId: 'HR-01', senderName: 'Priya Menon (HR)', senderRole: 'hr', category: 'Emergency', title: 'Water Tank Maintenance Today', body: 'Overhead tank cleaning from 2:00 PM to 4:00 PM. Please store water in advance.', time: '09:10 AM' },
+          { id: 'MSG-302', senderId: 'EMP-101', senderName: 'Arun Kumar', senderRole: 'employee', category: 'Feedback', title: 'Room 101 Fan Regulator', body: 'Bed 2 ceiling fan regulator is making noise. Requesting electrician check.', time: '08:40 AM' },
+          { id: 'MSG-303', senderId: 'HR-01', senderName: 'Priya Menon (HR)', senderRole: 'hr', category: 'Notice', title: 'Night Shift Dinner Timing', body: 'Dinner counter for Night Shift employees stays open until 9:45 PM.', time: 'Yesterday' }
+        ],
+        activityLog: [
+          { time: '09:15 AM', text: 'Arun Kumar (EMP-101) submitted a Personal leave request.' },
+          { time: '09:10 AM', text: 'HR posted Emergency alert: Water Tank Maintenance Today.' },
+          { time: '08:50 AM', text: 'Santhosh K. (EMP-106) checked OUT for General shift.' },
+          { time: '08:45 AM', text: 'Suresh Babu (EMP-102) checked OUT.' }
+        ]
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.users)) return parsed;
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      let state = loadState();
+      let currentUser = null;
+      let authRole = 'employee';
+      let authMode = 'login';
+      let activeTab = 'monitor';
+
+      // Helpers
+      function getEmployees() {
+        return state.users.filter(u => u.role === 'employee');
+      }
+      function getOccupiedEmployees() {
+        return state.users.filter(u => u.role === 'employee' && u.status !== 'VACATED');
+      }
+      function getRoomOccupants(roomName) {
+        return state.users.filter(u => u.role === 'employee' && u.room === roomName && u.status !== 'VACATED');
+      }
+      function showToast(msg, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const colors = type === 'error' ? 'bg-rose-600 text-white' : type === 'warning' ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-white';
+        el.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 pointer-events-auto transition-all`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => { el.remove(); }, 3200);
+      }
+
+      function addActivity(text) {
+        state.activityLog.unshift({ time: nowTime(), text });
+        if (state.activityLog.length > 25) state.activityLog.pop();
+      }
+
+      // Excel Export Utility (SheetJS + CSV fallback)
+      function downloadExcel(filename, sheets) {
+        try {
+          if (window.XLSX) {
+            const wb = XLSX.utils.book_new();
+            sheets.forEach(s => {
+              const ws = XLSX.utils.json_to_sheet(s.rows.length ? s.rows : [{ Info: 'No records available' }]);
+              XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
+            });
+            XLSX.writeFile(wb, `${filename}_${todayDate()}.xlsx`);
+            showToast(`Downloaded ${filename}_${todayDate()}.xlsx`);
+            return;
+          }
+        } catch (e) {}
+        // CSV fallback
+        const first = sheets[0];
+        if (!first || !first.rows.length) {
+          showToast('No rows to export', 'warning');
+          return;
+        }
+        const headers = Object.keys(first.rows[0]);
+        const csv = [headers.join(','), ...first.rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${filename}_${todayDate()}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded ${filename}_${todayDate()}.csv`);
+      }
+
+      function buildEmployeeExportRows(list) {
+        return list.map(e => ({
+          'Employee ID': e.id,
+          'Name': e.name,
+          'Department': e.dept,
+          'Shift': e.shift,
+          'Room': e.room || 'Unassigned',
+          'Status': e.status,
+          'Phone': e.phone || '-',
+          'Last Update': e.lastUpdate || '-'
+        }));
+      }
+
+      function buildRoomExportRows() {
+        return state.rooms.map(r => {
+          const occ = getRoomOccupants(r);
+          return {
+            'Room': r,
+            'Capacity': ROOM_CAPACITY,
+            'Occupied': occ.length,
+            'Vacant Beds': ROOM_CAPACITY - occ.length,
+            'Inside (IN)': occ.filter(x => x.status === 'IN').length,
+            'Outside (OUT)': occ.filter(x => x.status === 'OUT').length,
+            'Members': occ.map(x => `${x.name} (${x.dept})`).join('; ') || 'Empty'
+          };
+        });
+      }
+
+      function buildLeaveExportRows(list) {
+        return list.map(l => ({
+          'Request ID': l.id,
+          'Employee ID': l.empId,
+          'Employee Name': l.empName,
+          'Department': l.dept,
+          'Leave Type': l.type,
+          'From Date': l.from,
+          'To Date': l.to,
+          'Reason': l.reason,
+          'Status': l.status,
+          'HR Remark': l.remark || '-',
+          'Submitted': l.createdAt
+        }));
+      }
+
+      function buildMessageExportRows() {
+        return state.messages.map(m => ({
+          'Message ID': m.id,
+          'Category': m.category,
+          'Sender': m.senderName,
+          'Role': m.senderRole.toUpperCase(),
+          'Title': m.title,
+          'Message': m.body,
+          'Time': m.time
+        }));
+      }
+
+      function exportFullWorkbook() {
+        const emps = getEmployees();
+        downloadExcel('Texmo_Hostel_Full_Report', [
+          { name: 'Employees', rows: buildEmployeeExportRows(emps) },
+          { name: 'Rooms_16Cap', rows: buildRoomExportRows() },
+          { name: 'Leave_Requests', rows: buildLeaveExportRows(state.leaves) },
+          { name: 'Communication', rows: buildMessageExportRows() }
+        ]);
+      }
+
+      // Auth UI Logic
+      function populateRoomSelect() {
+        const sel = document.getElementById('reg-room');
+        if (!sel) return;
+        sel.innerHTML = '';
+        state.rooms.forEach(r => {
+          const count = getRoomOccupants(r).length;
+          const opt = document.createElement('option');
+          opt.value = r;
+          opt.textContent = `${r} (${count}/${ROOM_CAPACITY} beds)`;
+          if (count >= ROOM_CAPACITY) opt.disabled = true;
+          sel.appendChild(opt);
+        });
+      }
+
+      function syncAuthUI() {
+        const empBtn = document.getElementById('role-emp-btn');
+        const hrBtn = document.getElementById('role-hr-btn');
+        const loginBtn = document.getElementById('mode-login-btn');
+        const regBtn = document.getElementById('mode-register-btn');
+        const loginFields = document.getElementById('login-fields');
+        const regFields = document.getElementById('register-fields');
+        const empOnly = document.getElementById('reg-emp-only');
+        const hrOnly = document.getElementById('reg-hr-only');
+        const submitBtn = document.getElementById('auth-submit-btn');
+        const badge = document.getElementById('auth-role-badge');
+        const idLabel = document.getElementById('reg-id-label');
+
+        if (authRole === 'employee') {
+          empBtn.className = 'py-2 rounded-lg text-sm font-semibold transition bg-white text-slate-900 shadow-xs';
+          hrBtn.className = 'py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+          badge.textContent = 'Employee Access';
+          idLabel.textContent = 'Employee ID';
+        } else {
+          hrBtn.className = 'py-2 rounded-lg text-sm font-semibold transition bg-white text-slate-900 shadow-xs';
+          empBtn.className = 'py-2 rounded-lg text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+          badge.textContent = 'HR Admin Access';
+          idLabel.textContent = 'HR Admin ID';
+        }
+
+        if (authMode === 'login') {
+          loginBtn.className = 'text-sm font-bold text-indigo-600 border-b-2 border-indigo-600 pb-2 -mb-2.5';
+          regBtn.className = 'text-sm font-semibold text-slate-500 hover:text-slate-800 pb-2 -mb-2.5';
+          loginFields.classList.remove('hidden');
+          regFields.classList.add('hidden');
+          submitBtn.textContent = authRole === 'hr' ? 'Sign In to HR Portal' : 'Sign In to Employee Portal';
+        } else {
+          regBtn.className = 'text-sm font-bold text-indigo-600 border-b-2 border-indigo-600 pb-2 -mb-2.5';
+          loginBtn.className = 'text-sm font-semibold text-slate-500 hover:text-slate-800 pb-2 -mb-2.5';
+          loginFields.classList.add('hidden');
+          regFields.classList.remove('hidden');
+          if (authRole === 'hr') {
+            hrOnly.classList.remove('hidden');
+            empOnly.classList.add('hidden');
+            submitBtn.textContent = 'Register HR Account (Master Key)';
+          } else {
+            hrOnly.classList.add('hidden');
+            empOnly.classList.remove('hidden');
+            populateRoomSelect();
+            submitBtn.textContent = 'Register Employee Account';
+          }
+        }
+      }
+
+      document.getElementById('role-emp-btn').addEventListener('click', () => { authRole = 'employee'; syncAuthUI(); });
+      document.getElementById('role-hr-btn').addEventListener('click', () => { authRole = 'hr'; syncAuthUI(); });
+      document.getElementById('mode-login-btn').addEventListener('click', () => { authMode = 'login'; syncAuthUI(); });
+      document.getElementById('mode-register-btn').addEventListener('click', () => { authMode = 'register'; syncAuthUI(); });
+
+      document.getElementById('auth-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (authMode === 'login') {
+          const idVal = document.getElementById('login-id').value.trim().toLowerCase();
+          const passVal = document.getElementById('login-pass').value;
+          const user = state.users.find(u => u.role === authRole && (u.id.toLowerCase() === idVal || u.name.toLowerCase() === idVal) && u.password === passVal);
+          if (!user) {
+            showToast('Invalid credentials for selected portal.', 'error');
+            return;
+          }
+          loginUser(user);
+        } else {
+          const name = document.getElementById('reg-name').value.trim();
+          const id = document.getElementById('reg-id').value.trim().toUpperCase();
+          const pass = document.getElementById('reg-pass').value;
+          if (!name || !id || pass.length < 4) {
+            showToast('Please enter Name, ID, and Password (min 4 chars).', 'error');
+            return;
+          }
+          if (state.users.some(u => u.id.toUpperCase() === id)) {
+            showToast('This ID is already registered.', 'error');
+            return;
+          }
+          if (authRole === 'hr') {
+            const masterKey = document.getElementById('reg-master-key').value.trim();
+            if (masterKey !== HR_MASTER_KEY) {
+              showToast('Invalid HR Master Key! Access denied.', 'error');
+              return;
+            }
+            const newHr = { id, name, role: 'hr', password: pass, dept: 'HR & Admin', shift: 'General (9AM-5PM)', room: null, status: 'IN', phone: '-', lastUpdate: nowTime() };
+            state.users.push(newHr);
+            addActivity(`New HR Admin registered: ${name} (${id})`);
+            saveState();
+            showToast('HR Admin registered successfully!');
+            loginUser(newHr);
+          } else {
+            const occupiedTotal = getOccupiedEmployees().length;
+            if (occupiedTotal >= MAX_CAPACITY) {
+              showToast('Hostel is at full 16/16 capacity! Vacate a bed first.', 'error');
+              return;
+            }
+            const room = document.getElementById('reg-room').value;
+            if (!room || getRoomOccupants(room).length >= ROOM_CAPACITY) {
+              showToast('Selected room is full (4/4). Choose another room.', 'error');
+              return;
+            }
+            const newEmp = {
+              id, name, role: 'employee', password: pass,
+              dept: document.getElementById('reg-dept').value,
+              shift: document.getElementById('reg-shift').value,
+              room,
+              status: 'IN',
+              phone: document.getElementById('reg-phone').value.trim() || '-',
+              lastUpdate: nowTime()
+            };
+            state.users.push(newEmp);
+            addActivity(`${name} (${id}) registered into ${room}.`);
+            saveState();
+            showToast(`Welcome ${name}! Assigned to ${room}.`);
+            loginUser(newEmp);
+          }
+        }
+      });
+
+      document.getElementById('demo-emp-btn').addEventListener('click', () => {
+        const emp = state.users.find(u => u.id === 'EMP-101') || getEmployees()[0];
+        loginUser(emp);
+      });
+      document.getElementById('demo-hr-btn').addEventListener('click', () => {
+        const hr = state.users.find(u => u.role === 'hr');
+        loginUser(hr);
+      });
+      document.getElementById('logout-btn').addEventListener('click', () => {
+        currentUser = null;
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('auth-view').classList.remove('hidden');
+        lucide.createIcons();
+      });
+      document.getElementById('export-all-btn').addEventListener('click', exportFullWorkbook);
+
+      function loginUser(user) {
+        currentUser = user;
+        activeTab = user.role === 'hr' ? 'monitor' : 'my-dashboard';
+        document.getElementById('auth-view').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        document.getElementById('header-role-pill').textContent = user.role === 'hr' ? 'HR Admin' : 'Employee';
+        renderApp();
+      }
+
+      // Navigation Config
+      function getNavItems() {
+        if (currentUser.role === 'hr') {
+          return [
+            { id: 'monitor', label: 'Live Monitor', icon: 'activity' },
+            { id: 'rooms', label: 'Rooms (16)', icon: 'bed-double' },
+            { id: 'leaves', label: 'Leaves', icon: 'calendar-check' },
+            { id: 'comm', label: 'Comm Hub', icon: 'message-square-warning' }
+          ];
+        }
+        return [
+          { id: 'my-dashboard', label: 'My Status', icon: 'user-check' },
+          { id: 'my-rooms', label: 'Roommates', icon: 'bed-double' },
+          { id: 'my-leaves', label: 'Leave Req', icon: 'calendar-plus' },
+          { id: 'comm', label: 'Comm Hub', icon: 'message-square-warning' }
+        ];
+      }
+
+      function renderNav() {
+        const items = getNavItems();
+        const desktop = document.getElementById('desktop-nav');
+        const mobile = document.getElementById('mobile-nav');
+        desktop.innerHTML = items.map(it => {
+          const active = activeTab === it.id;
+          return `<button type="button" data-tab="${it.id}" class="nav-tab-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${active ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}">
+            <i data-lucide="${it.icon}" class="w-3.5 h-3.5"></i><span>${it.label}</span>
+          </button>`;
+        }).join('');
+
+        mobile.innerHTML = items.map(it => {
+          const active = activeTab === it.id;
+          return `<button type="button" data-tab="${it.id}" class="nav-tab-btn flex flex-col items-center justify-center gap-0.5 flex-1 py-1 ${active ? 'text-indigo-600 font-bold' : 'text-slate-500 font-medium'}">
+            <i data-lucide="${it.icon}" class="w-5 h-5"></i><span class="text-[10px]">${it.label}</span>
+          </button>`;
+        }).join('');
+
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeTab = btn.dataset.tab;
+            renderApp();
+          });
+        });
+      }
+
+      function statusBadge(status) {
+        if (status === 'IN') return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>IN</span>`;
+        if (status === 'OUT') return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>OUT</span>`;
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700">VACATED</span>`;
+      }
+
+      function leaveBadge(status) {
+        if (status === 'Approved') return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Approved</span>`;
+        if (status === 'Rejected') return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Rejected</span>`;
+        return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Pending</span>`;
+      }
+
+      // ========================
+      // HR: LIVE MONITOR TAB
+      // ========================
+      function renderHRMonitor(main) {
+        const occupied = getOccupiedEmployees();
+        const inCount = occupied.filter(e => e.status === 'IN').length;
+        const outCount = occupied.filter(e => e.status === 'OUT').length;
+        const pendingLeaves = state.leaves.filter(l => l.status === 'Pending').length;
+        const emergencyCount = state.messages.filter(m => m.category === 'Emergency').length;
+
+        main.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900 flex items-center gap-2">
+                HR Live Hostel Monitor
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 live-dot"></span> Live
+                </span>
+              </h2>
+              <p class="text-xs text-slate-500">Real-time overview of 16-bed hostel capacity, shifts, attendance &amp; alerts</p>
+            </div>
+            <button type="button" id="hr-monitor-excel" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="download" class="w-4 h-4"></i> Download Excel (.xlsx)
+            </button>
+          </div>
+
+          <!-- KPI Row -->
+          <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+              <p class="text-[11px] font-semibold text-slate-500 uppercase">Room Occupancy</p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1">${occupied.length} <span class="text-sm font-semibold text-slate-400">/ ${MAX_CAPACITY}</span></p>
+              <p class="text-[11px] text-indigo-600 font-semibold mt-1">${MAX_CAPACITY - occupied.length} Beds Available</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+              <p class="text-[11px] font-semibold text-slate-500 uppercase">Currently IN</p>
+              <p class="text-2xl font-extrabold text-emerald-600 mt-1">${inCount}</p>
+              <p class="text-[11px] text-slate-500 mt-1">Inside Hostel</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+              <p class="text-[11px] font-semibold text-slate-500 uppercase">Currently OUT</p>
+              <p class="text-2xl font-extrabold text-amber-600 mt-1">${outCount}</p>
+              <p class="text-[11px] text-slate-500 mt-1">Shift / Outside</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+              <p class="text-[11px] font-semibold text-slate-500 uppercase">Pending Leaves</p>
+              <p class="text-2xl font-extrabold text-indigo-600 mt-1">${pendingLeaves}</p>
+              <p class="text-[11px] text-slate-500 mt-1">Needs Approval</p>
+            </div>
+            <div class="col-span-2 lg:col-span-1 bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
+              <p class="text-[11px] font-semibold text-slate-500 uppercase">Emergency Alerts</p>
+              <p class="text-2xl font-extrabold text-rose-600 mt-1">${emergencyCount}</p>
+              <p class="text-[11px] text-slate-500 mt-1">Active Notices</p>
+            </div>
+          </div>
+
+          <!-- Visual 4-Room Live Grid + Live Activity -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold text-slate-900">Live 16-Bed Room Matrix</h3>
+                <div class="flex items-center gap-3 text-[11px] text-slate-500">
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>IN</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>OUT</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-slate-200"></span>Free</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${state.rooms.map(r => {
+                  const occ = getRoomOccupants(r);
+                  const beds = Array.from({ length: ROOM_CAPACITY }, (_, i) => occ[i] || null);
+                  return `
+                    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+                      <div class="flex items-center justify-between mb-2">
+                        <span class="font-bold text-xs text-slate-900">${r}</span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${occ.length >= ROOM_CAPACITY ? 'bg-rose-100 text-rose-700' : 'bg-indigo-100 text-indigo-700'}">${occ.length}/${ROOM_CAPACITY} Occupied</span>
+                      </div>
+                      <div class="grid grid-cols-2 gap-1.5">
+                        ${beds.map((b, idx) => b ? `
+                          <div class="px-2 py-1.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-1">
+                            <div class="min-w-0">
+                              <p class="text-[11px] font-bold text-slate-800 truncate">${b.name}</p>
+                              <p class="text-[10px] text-slate-500 truncate">${b.dept} • ${b.shift.split(' ')[0]}</p>
+                            </div>
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0 ${b.status === 'IN' ? 'bg-emerald-500' : 'bg-amber-400'}"></span>
+                          </div>
+                        ` : `
+                          <div class="px-2 py-1.5 rounded-lg border border-dashed border-slate-300 flex items-center justify-center text-[10px] font-medium text-slate-400">
+                            Bed ${idx + 1} Free
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs flex flex-col">
+              <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-1.5">
+                <i data-lucide="radio" class="w-4 h-4 text-emerald-500"></i> Live Activity Feed
+              </h3>
+              <div class="space-y-2.5 overflow-y-auto max-h-72 pr-1">
+                ${state.activityLog.map(a => `
+                  <div class="text-xs border-l-2 border-indigo-500 pl-2.5 py-0.5">
+                    <span class="text-[10px] font-bold text-slate-400 block">${a.time}</span>
+                    <span class="text-slate-700">${a.text}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Employee Directory & Quick Status Control -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-bold text-slate-900">Employee Monitor &amp; Quick IN / OUT / VACATE</h3>
+              <input id="hr-search-emp" type="text" placeholder="Search name, dept, room..." class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 outline-none w-full sm:w-60" />
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-500 uppercase text-[11px]">
+                    <th class="py-2 pr-3">Employee</th>
+                    <th class="py-2 px-3">Department</th>
+                    <th class="py-2 px-3">Shift</th>
+                    <th class="py-2 px-3">Room</th>
+                    <th class="py-2 px-3">Status</th>
+                    <th class="py-2 pl-3 text-right">HR Control</th>
+                  </tr>
+                </thead>
+                <tbody id="hr-emp-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('hr-monitor-excel').addEventListener('click', () => {
+          downloadExcel('HR_Live_Monitor', [
+            { name: 'Employee_Status', rows: buildEmployeeExportRows(getEmployees()) },
+            { name: 'Room_Summary', rows: buildRoomExportRows() }
+          ]);
+        });
+
+        const searchInput = document.getElementById('hr-search-emp');
+        function renderEmpRows(q = '') {
+          const tbody = document.getElementById('hr-emp-tbody');
+          const list = getEmployees().filter(e =>
+            `${e.name} ${e.id} ${e.dept} ${e.shift} ${e.room}`.toLowerCase().includes(q.toLowerCase())
+          );
+          tbody.innerHTML = list.map(e => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 pr-3">
+                <div class="font-bold text-slate-900">${e.name}</div>
+                <div class="text-[11px] text-slate-500">${e.id}</div>
+              </td>
+              <td class="py-2.5 px-3 font-medium text-slate-700">${e.dept}</td>
+              <td class="py-2.5 px-3 text-slate-600">${e.shift}</td>
+              <td class="py-2.5 px-3 font-semibold text-slate-800">${e.room || '-'}</td>
+              <td class="py-2.5 px-3">${statusBadge(e.status)}<div class="text-[10px] text-slate-400 mt-0.5">${e.lastUpdate}</div></td>
+              <td class="py-2.5 pl-3 text-right">
+                <div class="inline-flex gap-1">
+                  <button type="button" data-uid="${e.id}" data-st="IN" class="hr-st-btn px-2 py-1 rounded-md text-[11px] font-bold ${e.status === 'IN' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">IN</button>
+                  <button type="button" data-uid="${e.id}" data-st="OUT" class="hr-st-btn px-2 py-1 rounded-md text-[11px] font-bold ${e.status === 'OUT' ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'}">OUT</button>
+                  <button type="button" data-uid="${e.id}" data-st="VACATED" class="hr-st-btn px-2 py-1 rounded-md text-[11px] font-bold ${e.status === 'VACATED' ? 'bg-slate-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">VACATE</button>
+                </div>
+              </td>
+            </tr>
+          `).join('');
+
+          document.querySelectorAll('.hr-st-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const emp = state.users.find(u => u.id === btn.dataset.uid);
+              if (!emp) return;
+              emp.status = btn.dataset.st;
+              emp.lastUpdate = nowTime();
+              addActivity(`HR updated ${emp.name} (${emp.id}) status to ${emp.status}.`);
+              saveState();
+              showToast(`${emp.name} marked ${emp.status}`);
+              renderApp();
+            });
+          });
+        }
+        renderEmpRows();
+        searchInput.addEventListener('input', () => renderEmpRows(searchInput.value));
+      }
+
+      // ========================
+      // ROOMS TAB (HR & EMPLOYEE)
+      // ========================
+      function renderRoomsTab(main) {
+        const occupied = getOccupiedEmployees();
+        const isHR = currentUser.role === 'hr';
+        main.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">Hostel Rooms (Capacity: ${MAX_CAPACITY} Employees)</h2>
+              <p class="text-xs text-slate-500">${occupied.length} occupied • ${MAX_CAPACITY - occupied.length} beds vacant across 4 rooms (4 beds/room)</p>
+            </div>
+            <button type="button" id="rooms-excel-btn" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="download" class="w-4 h-4"></i> Download Rooms Excel
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.rooms.map(room => {
+              const members = getRoomOccupants(room);
+              return `
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+                  <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+                    <div>
+                      <h3 class="text-base font-bold text-slate-900">${room}</h3>
+                      <p class="text-xs text-slate-500">${members.length} of ${ROOM_CAPACITY} beds occupied</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold ${members.length >= ROOM_CAPACITY ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                      ${ROOM_CAPACITY - members.length} Free
+                    </span>
+                  </div>
+                  <div class="space-y-2">
+                    ${members.length ? members.map(m => `
+                      <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div>
+                          <p class="text-xs font-bold text-slate-900">${m.name} <span class="text-slate-400 font-normal">(${m.id})</span></p>
+                          <p class="text-[11px] text-slate-600">${m.dept} • ${m.shift}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          ${statusBadge(m.status)}
+                          ${isHR ? `<button type="button" data-uid="${m.id}" class="reassign-btn text-[11px] font-semibold text-indigo-600 hover:underline">Move</button>` : ''}
+                        </div>
+                      </div>
+                    `).join('') : `<p class="text-xs text-slate-400 italic py-4 text-center">No occupants in ${room}</p>`}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        document.getElementById('rooms-excel-btn').addEventListener('click', () => {
+          downloadExcel('Hostel_Rooms_16Cap', [
+            { name: 'Rooms_Summary', rows: buildRoomExportRows() },
+            { name: 'Occupants', rows: buildEmployeeExportRows(occupied) }
+          ]);
+        });
+
+        document.querySelectorAll('.reassign-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const emp = state.users.find(u => u.id === btn.dataset.uid);
+            if (!emp) return;
+            openModal(`
+              <h3 class="text-base font-bold text-slate-900 mb-1">Reassign Room</h3>
+              <p class="text-xs text-slate-500 mb-4">Move <strong>${emp.name}</strong> (${emp.dept}) to another room:</p>
+              <select id="modal-room-sel" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm mb-4">
+                ${state.rooms.map(r => {
+                  const cnt = getRoomOccupants(r).length;
+                  const disabled = cnt >= ROOM_CAPACITY && r !== emp.room ? 'disabled' : '';
+                  const selected = r === emp.room ? 'selected' : '';
+                  return `<option value="${r}" ${disabled} ${selected}>${r} (${cnt}/${ROOM_CAPACITY})</option>`;
+                }).join('')}
+              </select>
+              <div class="flex justify-end gap-2">
+                <button type="button" id="modal-cancel" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">Cancel</button>
+                <button type="button" id="modal-save-room" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">Save Room</button>
+              </div>
+            `);
+            document.getElementById('modal-cancel').addEventListener('click', closeModal);
+            document.getElementById('modal-save-room').addEventListener('click', () => {
+              const newRoom = document.getElementById('modal-room-sel').value;
+              emp.room = newRoom;
+              addActivity(`HR moved ${emp.name} to ${newRoom}.`);
+              saveState();
+              closeModal();
+              showToast(`${emp.name} moved to ${newRoom}`);
+              renderApp();
+            });
+          });
+        });
+      }
+
+      // ========================
+      // EMPLOYEE: MY DASHBOARD
+      // ========================
+      function renderEmployeeDashboard(main) {
+        const me = state.users.find(u => u.id === currentUser.id) || currentUser;
+        currentUser = me;
+        const myLeaves = state.leaves.filter(l => l.empId === me.id);
+        const roommates = me.room ? getRoomOccupants(me.room) : [];
+
+        main.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">Welcome, ${me.name}</h2>
+              <p class="text-xs text-slate-500">${me.id} • ${me.dept} • ${me.shift}</p>
+            </div>
+            <button type="button" id="emp-dash-excel" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="download" class="w-4 h-4"></i> Download My Excel
+            </button>
+          </div>
+
+          <!-- Status Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <p class="text-xs font-semibold text-slate-500 uppercase">Current Hostel Status</p>
+                <div class="flex items-center gap-3 mt-1.5">
+                  ${statusBadge(me.status)}
+                  <span class="text-xs text-slate-500">Updated: ${me.lastUpdate}</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-2">Assigned Room: <strong>${me.room || 'None'}</strong> (${roommates.length}/${ROOM_CAPACITY} occupied)</p>
+              </div>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-st="IN" class="emp-st-btn px-4 py-2.5 rounded-xl text-xs font-bold transition ${me.status === 'IN' ? 'bg-emerald-600 text-white shadow-md' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">Check IN</button>
+                <button type="button" data-st="OUT" class="emp-st-btn px-4 py-2.5 rounded-xl text-xs font-bold transition ${me.status === 'OUT' ? 'bg-amber-500 text-white shadow-md' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'}">Check OUT</button>
+                <button type="button" data-st="VACATED" class="emp-st-btn px-4 py-2.5 rounded-xl text-xs font-bold transition ${me.status === 'VACATED' ? 'bg-slate-800 text-white shadow-md' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">Vacate</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+              <h3 class="text-sm font-bold text-slate-900 mb-3">Recent Leave Permissions</h3>
+              <div class="space-y-2">
+                ${myLeaves.length ? myLeaves.slice(0, 4).map(l => `
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+                    <div>
+                      <p class="text-xs font-bold text-slate-900">${l.type} (${l.from} to ${l.to})</p>
+                      <p class="text-[11px] text-slate-600">${l.reason}</p>
+                    </div>
+                    ${leaveBadge(l.status)}
+                  </div>
+                `).join('') : '<p class="text-xs text-slate-400 py-4 text-center">No leave requests yet.</p>'}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+              <h3 class="text-sm font-bold text-slate-900 mb-3">Latest Emergency &amp; HR Notices</h3>
+              <div class="space-y-2">
+                ${state.messages.slice(0, 3).map(m => `
+                  <div class="p-3 rounded-xl border ${m.category === 'Emergency' ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200'}">
+                    <div class="flex items-center justify-between mb-0.5">
+                      <span class="text-[10px] font-bold uppercase ${m.category === 'Emergency' ? 'text-rose-700' : 'text-indigo-700'}">${m.category}</span>
+                      <span class="text-[10px] text-slate-400">${m.time}</span>
+                    </div>
+                    <p class="text-xs font-bold text-slate-900">${m.title}</p>
+                    <p class="text-[11px] text-slate-600">${m.body}</p>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.querySelectorAll('.emp-st-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const nextSt = btn.dataset.st;
+            me.status = nextSt;
+            me.lastUpdate = nowTime();
+            addActivity(`${me.name} (${me.id}) marked ${nextSt}.`);
+            saveState();
+            showToast(`Status updated to ${nextSt}`);
+            renderApp();
+          });
+        });
+
+        document.getElementById('emp-dash-excel').addEventListener('click', () => {
+          downloadExcel(`Employee_${me.id}_Report`, [
+            { name: 'My_Profile', rows: buildEmployeeExportRows([me]) },
+            { name: 'My_Leaves', rows: buildLeaveExportRows(myLeaves) }
+          ]);
+        });
+      }
+
+      // ========================
+      // LEAVES TAB (HR & EMPLOYEE)
+      // ========================
+      function renderLeavesTab(main) {
+        const isHR = currentUser.role === 'hr';
+        const list = isHR ? state.leaves : state.leaves.filter(l => l.empId === currentUser.id);
+
+        main.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">${isHR ? 'Leave Permission Approvals' : 'My Leave Permissions'}</h2>
+              <p class="text-xs text-slate-500">${isHR ? 'Approve or reject employee hostel leave & outpass requests' : 'Apply for hostel leave and track HR approval status'}</p>
+            </div>
+            <button type="button" id="leaves-excel-btn" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="download" class="w-4 h-4"></i> Download Leaves Excel
+            </button>
+          </div>
+
+          ${!isHR ? `
+            <form id="leave-form" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+              <h3 class="text-sm font-bold text-slate-900">Request New Leave Permission</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Leave Type</label>
+                  <select id="lv-type" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                    <option value="Home Visit">Home Visit</option>
+                    <option value="Medical">Medical</option>
+                    <option value="Personal">Personal</option>
+                    <option value="Emergency">Emergency</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">From Date</label>
+                  <input id="lv-from" type="date" value="${todayDate()}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">To Date</label>
+                  <input id="lv-to" type="date" value="${todayDate()}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Reason</label>
+                <input id="lv-reason" type="text" placeholder="Enter reason for leave..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Submit Leave Request</button>
+            </form>
+          ` : ''}
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+            ${list.length ? list.map(l => `
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-bold text-slate-900">${l.empName} (${l.empId})</span>
+                    <span class="text-[11px] px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-semibold">${l.type}</span>
+                    ${leaveBadge(l.status)}
+                  </div>
+                  <p class="text-xs text-slate-700 mt-1">${l.reason}</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">${l.from} → ${l.to} • Submitted: ${l.createdAt} ${l.remark ? `• Remark: ${l.remark}` : ''}</p>
+                </div>
+                ${isHR && l.status === 'Pending' ? `
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" data-lid="${l.id}" data-act="Approved" class="lv-act-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Approve</button>
+                    <button type="button" data-lid="${l.id}" data-act="Rejected" class="lv-act-btn px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Reject</button>
+                  </div>
+                ` : ''}
+              </div>
+            `).join('') : '<p class="text-xs text-slate-400 text-center py-6">No leave requests found.</p>'}
+          </div>
+        `;
+
+        document.getElementById('leaves-excel-btn').addEventListener('click', () => {
+          downloadExcel('Hostel_Leave_Permissions', [{ name: 'Leaves', rows: buildLeaveExportRows(list) }]);
+        });
+
+        const lvForm = document.getElementById('leave-form');
+        if (lvForm) {
+          lvForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const reason = document.getElementById('lv-reason').value.trim();
+            if (!reason) { showToast('Please enter a reason.', 'error'); return; }
+            const req = {
+              id: 'LV-' + Math.floor(200 + Math.random() * 799),
+              empId: currentUser.id,
+              empName: currentUser.name,
+              dept: currentUser.dept,
+              type: document.getElementById('lv-type').value,
+              from: document.getElementById('lv-from').value,
+              to: document.getElementById('lv-to').value,
+              reason,
+              status: 'Pending',
+              remark: '',
+              createdAt: `Today ${nowTime()}`
+            };
+            state.leaves.unshift(req);
+            addActivity(`${currentUser.name} requested ${req.type} leave (${req.from}).`);
+            saveState();
+            showToast('Leave request sent to HR!');
+            renderApp();
+          });
+        }
+
+        document.querySelectorAll('.lv-act-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const lv = state.leaves.find(x => x.id === btn.dataset.lid);
+            if (!lv) return;
+            lv.status = btn.dataset.act;
+            lv.remark = `${btn.dataset.act} by ${currentUser.name}`;
+            addActivity(`HR ${btn.dataset.act.toLowerCase()} leave for ${lv.empName}.`);
+            saveState();
+            showToast(`Leave ${lv.status}`);
+            renderApp();
+          });
+        });
+      }
+
+      // ========================
+      // COMMUNICATION TAB (SHARED HR + EMPLOYEE)
+      // ========================
+      function renderCommTab(main) {
+        main.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-slate-900">HR &amp; Employee Communication Hub</h2>
+              <p class="text-xs text-slate-500">Shared portal for Emergency Alerts, Feedback &amp; Hostel Notices</p>
+            </div>
+            <button type="button" id="comm-excel-btn" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+              <i data-lucide="download" class="w-4 h-4"></i> Download Comm Excel
+            </button>
+          </div>
+
+          <form id="comm-form" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+            <h3 class="text-sm font-bold text-slate-900">Post Emergency Message or Feedback</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+                <select id="msg-cat" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
+                  <option value="Emergency">🚨 Emergency Message</option>
+                  <option value="Feedback">💬 Feedback / Issue</option>
+                  <option value="Notice">📢 General Notice</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Subject / Title</label>
+                <input id="msg-title" type="text" placeholder="e.g. Medical Emergency / Water Issue / Food Feedback" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Message</label>
+              <textarea id="msg-body" rows="2" placeholder="Write message visible to both HR and Employees..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
+            </div>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Broadcast Message</button>
+          </form>
+
+          <div class="space-y-3">
+            ${state.messages.map(m => {
+              const isEmerg = m.category === 'Emergency';
+              return `
+                <div class="p-4 rounded-2xl border ${isEmerg ? 'bg-rose-50 border-rose-200' : 'bg-white border-slate-200'} shadow-2xs">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${isEmerg ? 'bg-rose-600 text-white' : m.category === 'Feedback' ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-200 text-slate-800'}">${m.category}</span>
+                      <span class="text-xs font-bold text-slate-900">${m.senderName}</span>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold uppercase">${m.senderRole}</span>
+                    </div>
+                    <span class="text-[11px] text-slate-400">${m.time}</span>
+                  </div>
+                  <h4 class="text-sm font-bold text-slate-900 mt-1">${m.title}</h4>
+                  <p class="text-xs text-slate-700 mt-0.5">${m.body}</p>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        document.getElementById('comm-excel-btn').addEventListener('click', () => {
+          downloadExcel('Hostel_Communication_Log', [{ name: 'Messages', rows: buildMessageExportRows() }]);
+        });
+
+        document.getElementById('comm-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = document.getElementById('msg-title').value.trim();
+          const body = document.getElementById('msg-body').value.trim();
+          const category = document.getElementById('msg-cat').value;
+          if (!title || !body) { showToast('Enter both title and message.', 'error'); return; }
+          state.messages.unshift({
+            id: 'MSG-' + Math.floor(300 + Math.random() * 699),
+            senderId: currentUser.id,
+            senderName: currentUser.name,
+            senderRole: currentUser.role,
+            category,
+            title,
+            body,
+            time: nowTime()
+          });
+          addActivity(`${currentUser.name} posted ${category}: ${title}`);
+          saveState();
+          showToast(`${category} message posted!`);
+          renderApp();
+        });
+      }
+
+      // Modal Helpers
+      function openModal(html) {
+        const back = document.getElementById('modal-backdrop');
+        const box = document.getElementById('modal-box');
+        box.innerHTML = html;
+        back.classList.remove('hidden');
+        back.classList.add('flex');
+      }
+      function closeModal() {
+        const back = document.getElementById('modal-backdrop');
+        back.classList.add('hidden');
+        back.classList.remove('flex');
+      }
+
+      function renderApp() {
+        renderNav();
+        const main = document.getElementById('main-content');
+        if (activeTab === 'monitor') renderHRMonitor(main);
+        else if (activeTab === 'rooms' || activeTab === 'my-rooms') renderRoomsTab(main);
+        else if (activeTab === 'leaves' || activeTab === 'my-leaves') renderLeavesTab(main);
+        else if (activeTab === 'my-dashboard') renderEmployeeDashboard(main);
+        else if (activeTab === 'comm') renderCommTab(main);
+        lucide.createIcons();
+      }
+
+      syncAuthUI();
+      lucide.createIcons();
+    })();
+  </script>
+
+  <script>
+    // Cloudflare D1 Multi-Phone Live Sync Bridge
+    (function() {
+      if (location.protocol === 'file:' || location.hostname === 'localhost') return;
+      // Poll /api/state every 8 seconds when logged in so HR Live Monitor stays fresh across phones
+      setInterval(async () => {
+        try {
+          const res = await fetch('/api/state');
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && Array.isArray(data.users)) {
+            localStorage.setItem('texmo_hostel_mini_v1_remote', JSON.stringify(data));
+          }
+        } catch (e) {}
+      }, 8000);
+    })();
+  </script>
+</body>
+</html>

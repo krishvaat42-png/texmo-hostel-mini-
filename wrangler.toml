@@ -1,0 +1,17 @@
+name = "texmo-hostel-mini"
+main = "index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+MAX_CAPACITY = "16"
+HR_MASTER_KEY = "TEXMO2026"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "texmo-hostel-mini-db"
+database_id = "a79611ff-cf3e-4498-86d8-8dd03ab8dc8f"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true

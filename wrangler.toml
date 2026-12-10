@@ -1,5 +1,5 @@
 name = "texmo-hostel-mini"
-main = "src/index.js"
+main = "index.js"
 compatibility_date = "2025-01-01"
 
 [vars]

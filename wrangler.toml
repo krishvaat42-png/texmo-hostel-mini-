@@ -5,6 +5,7 @@ compatibility_date = "2025-01-01"
 [vars]
 MAX_CAPACITY = "16"
 ROOM_CAPACITY = "4"
+HR_MASTER_KEY = "TEXMO2026"
 
 [[rules]]
 type = "Text"
